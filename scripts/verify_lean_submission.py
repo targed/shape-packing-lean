@@ -386,6 +386,39 @@ def check_pr_diff_allowlist(root: Path, base_sha: str, head_sha: str) -> List[st
     return errors
 
 
+SAFE_PROOF_REL_RE = re.compile(r"^Proofs/(?:[A-Za-z0-9_]+/)*[A-Za-z0-9_]+\.lean$")
+
+
+def proof_rel_to_module(rel: str) -> str:
+    """Validate a PR proof file path and convert it to a safe Lean module name."""
+    if not SAFE_PROOF_REL_RE.match(rel) or ".." in rel.split("/"):
+        raise ValueError(f"Unsafe proof module path: {rel!r}")
+    return rel[:-5].replace("/", ".")
+
+
+def build_changed_proof_modules(root: Path, proof_files: List[Path]) -> List[str]:
+    """Explicitly run `lake build <mod>` for every changed Proofs/**/*.lean module on PRs."""
+    mods: List[str] = []
+    for pf in proof_files:
+        rel = pf.relative_to(root).as_posix()
+        try:
+            mods.append(proof_rel_to_module(rel))
+        except ValueError as exc:
+            return [str(exc)]
+    if not mods:
+        return []
+    proc = subprocess.run(
+        ["lake", "build", *mods],
+        cwd=str(root),
+        capture_output=True,
+        text=True,
+        timeout=300,
+    )
+    if proc.returncode != 0:
+        return [f"lake build failed for {mods}: {proc.stderr or proc.stdout}"]
+    return []
+
+
 def verify_proof_target_and_axioms(root: Path, lean_file: Path, lean_bin: str = "lean") -> List[str]:
     """Bind `<stem>_proof` directly to frozen `Spec.Targets.<stem>_Spec` and check `#print axioms`."""
     rel = lean_file.relative_to(root).as_posix()
@@ -475,6 +508,7 @@ def main() -> None:
     parser.add_argument("--head", help="Head git SHA for PR diff checks")
     parser.add_argument("--check-all", action="store_true", help="Scan all Proofs/**/*.lean")
     parser.add_argument("--check-redteam", action="store_true", help="Verify all 11 red-team fixtures fail scan")
+    parser.add_argument("--build-changed", action="store_true", help="Explicitly `lake build` changed Proofs/**/*.lean modules")
     parser.add_argument("--check-axioms", action="store_true", help="Verify Spec/Targets type binding and #print axioms")
     args = parser.parse_args()
 
@@ -496,7 +530,12 @@ def main() -> None:
 
     for pf in proof_files:
         errors.extend(scan_lean_source(pf.read_text(encoding="utf-8"), pf.relative_to(ROOT).as_posix()))
-        if args.check_axioms:
+
+    if args.build_changed and not errors:
+        errors.extend(build_changed_proof_modules(ROOT, proof_files))
+
+    if args.check_axioms and not errors:
+        for pf in proof_files:
             errors.extend(verify_proof_target_and_axioms(ROOT, pf))
 
     if args.check_redteam:

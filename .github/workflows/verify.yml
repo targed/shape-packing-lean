@@ -13,12 +13,14 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
+      - name: Run exporter and verifier unit tests
+        run: python3 -m unittest discover -s tests -p "test_*.py" -v
       - name: Pre-build static anti-cheat checks (diff allowlist, Spec.sha256, tokenizer, red-team)
         env:
           EVENT_NAME: ${{ github.event_name }}
@@ -30,15 +32,15 @@ jobs:
           else
             python3 scripts/verify_lean_submission.py --check-all --check-redteam
           fi
-      - uses: leanprover/lean-action@v1
-      - name: Verify kernel target type bindings and #print axioms
+      - uses: leanprover/lean-action@841eaf6e2f0625d0822542fb7d8c2ebde453927c # v1.8.0
+      - name: Build changed PR modules, verify kernel target bindings, and check #print axioms
         env:
           EVENT_NAME: ${{ github.event_name }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           if [ "$EVENT_NAME" = "pull_request" ]; then
-            python3 scripts/verify_lean_submission.py --base "$BASE_SHA" --head "$HEAD_SHA" --check-axioms
+            python3 scripts/verify_lean_submission.py --base "$BASE_SHA" --head "$HEAD_SHA" --build-changed --check-axioms
           else
             python3 scripts/verify_lean_submission.py --check-all --check-axioms
           fi

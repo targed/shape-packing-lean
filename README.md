@@ -14,17 +14,20 @@ Tier 1 proves `AchievesMetric inner container N s` for rational-vertex shapes (`
 - `Spec/Shapes.lean`: `square4`, `domino`, and `lTromino` convex part decompositions matching `targed/shape-packing/scripts/verify_exact.py`.
 - `Spec/Metric.lean`: exact `friedmanMetric` (including `2 * S` for `4_in_L`) and `verifyCertificate`.
 - `Spec/Targets/`: frozen theorem statements binding `(inner, container, N, s)`.
-- `Proofs/Feasibility/`: exported rational certificates checked by the Lean 4 kernel (`decide`, never `native_decide`).
-- `scripts/verify_lean_submission.py`: anti-cheat CI checker with a Lean 4 tokenizer, `origin/main` `Spec.sha256` verification, and `#print axioms` checking.
+- `Proofs/Feasibility/`: 26 exported rational certificates across `4`, `DOMINO`, and `L` checked by the Lean 4 kernel (`decide`, never `native_decide`).
+- `Proofs/Optimality/`: 4 Tier-2 analytical small-`N` lower-bound proofs (`Opt_1_4_in_4`, `Opt_1_4_in_DOMINO`, `Opt_1_DOMINO_in_4`, `Opt_1_DOMINO_in_DOMINO`).
+- `scripts/export_lean_cert.py`: exports single JSON solutions (`--json`) or read-only DB batches (`--db --inner ... --container ...`) across all 9 Tier-1 shape pairs.
+- `scripts/verify_lean_submission.py`: anti-cheat CI checker with a Lean 4 tokenizer, `origin/main` `Spec.sha256` verification, explicit PR module building (`--build-changed`), and `#print axioms` checking.
 - `tests/redteam/`: 11 cheat fixtures that CI rejects, plus a positive nested-comment check.
 
 ## Local Usage
 
 ```bash
 lake build
+python3 -m unittest discover -s tests -p "test_*.py" -v
 python3 scripts/verify_lean_submission.py --check-all --check-redteam --check-axioms
 ```
 
 ## Security Model
 
-Pull requests may modify only `Proofs/**` and `blueprint/**`. Adding `lakefile.lean` or modifying `Spec/`, `scripts/`, `.github/`, `lakefile.toml`, or `lean-toolchain` fails CI immediately.
+Pull requests may modify only `Proofs/**` and `blueprint/**`. Adding `lakefile.lean` or modifying `Spec/`, `scripts/`, `.github/`, `lakefile.toml`, or `lean-toolchain` fails CI immediately. GitHub Actions are pinned to 40-char commit SHAs, and PRs explicitly `lake build` changed `Proofs/**/*.lean` modules before verifying target bindings and axioms.

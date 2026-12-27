@@ -1,0 +1,8 @@
+/Spec/** @targed
+/Spec.lean @targed
+/Proofs.lean @targed
+/.github/** @targed
+/scripts/** @targed
+/lakefile.* @targed
+/lake-manifest.json @targed
+/lean-toolchain @targed

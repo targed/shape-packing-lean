@@ -1,0 +1,9 @@
+name = "shape-packing-lean"
+version = "0.1.0"
+defaultTargets = ["Spec", "Proofs"]
+
+[[lean_lib]]
+name = "Spec"
+
+[[lean_lib]]
+name = "Proofs"
